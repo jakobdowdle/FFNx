@@ -85,7 +85,14 @@ void main()
 
             pos = vec4(avgPos, 1.0);
         }
-        
+
+        // Ground shadow under battle models: encode falloff in alpha (negative = ground shadow marker)
+        if (color.a <= 0.5 && color.r + color.g + color.b == 0.0)
+        {
+            color.a = max(0.0, 1.0 - abs(pos.x) - abs(pos.z));
+            color.a *= -1.0;
+        }
+
         v_position0 = mul(worldView, vec4(pos.xyz, 1.0));
 
         if (isApplySphericalWorld) pos.xyz = ApplySphericalWorld(v_position0.xyz, sphericaWorldRadiusScale);
