@@ -282,9 +282,17 @@ void main()
     }
     else if (color.a < 0.0 && color.r + color.g + color.b == 0.0)
     {
-        // Ground shadow under battle models: convert encoded alpha to blendable shadow
+        // Ground shadow under battle models: convert encoded alpha to blendable shadow (hard)
         color.a *= -((1.75 + color.a / 3.5) * 0.8);
         color.a = min(color.a, 1.0);
+        // Ground shadow under battle models: convert encoded alpha to blendable shadow (medium)
+        // color.a *= -((2.0 + color.a / 4.0) * 0.8);
+        // color.a = min(color.a, 0.8);
+        // Ground shadow under battle models: convert encoded alpha to blendable shadow (soft)
+        // color.a = -color.a * (1.5 + color.a / 2.0);
+        // color.a = min(color.a, 0.45);
+        // Ground shadow under battle models: removed (discard so shadow is not drawn)
+        // discard;
     }
 
     if (isTimeFilterEnabled) color.rgb *= TimeColor.rgb;
