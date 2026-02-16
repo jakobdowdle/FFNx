@@ -280,7 +280,12 @@ void main()
             }
         }
     }
-
+    else if (color.a < 0.0 && color.r + color.g + color.b == 0.0)
+    {
+        // Ground shadow under battle models: convert encoded alpha to blendable shadow
+        color.a *= -((1.75 + color.a / 3.5) * 0.8);
+        color.a = min(color.a, 1.0);
+    }
     if (isTimeFilterEnabled) color.rgb *= TimeColor.rgb;
 
     if (!(isTLVertex) && isFogEnabled) color.rgb = ApplyWorldFog(color.rgb, v_position0.xyz);

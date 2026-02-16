@@ -58,6 +58,37 @@ uniform vec4 WMFlags;
 #define gameLightingMode gameLightingFlags.x
 #define GAME_LIGHTING_PER_VERTEX 1
 
+// Approximate PlayStation 1-style vertex snapping by quantizing
+// the final clip-space position onto an internal low-resolution grid.
+// This emulates the lack of floating point in the original PS1 GPU,
+// which effectively rounded screen-space vertex positions.
+vec4 Ps1ScreenSnap(vec4 clipPos)
+{
+    // Avoid division by zero on degenerate vertices.
+    if (clipPos.w == 0.0)
+    {
+        return clipPos;
+    }
+
+    // Chosen internal resolution; tweak to taste.
+    const vec2 ps1InternalRes = vec2(320.0, 240.0);
+
+    // Convert from clip-space to NDC [-1, 1].
+    vec3 ndc = clipPos.xyz / clipPos.w;
+
+    // NDC -> screen pixels [0, ps1InternalRes].
+    vec2 screenPos = (ndc.xy * 0.5 + 0.5) * ps1InternalRes;
+
+    // Snap to nearest whole pixel.
+    vec2 snappedScreen = floor(screenPos + 0.5);
+
+    // Back to NDC.
+    ndc.xy = (snappedScreen / ps1InternalRes - 0.5) * 2.0;
+
+    // Back to clip-space.
+    return vec4(ndc * clipPos.w, clipPos.w);
+}
+
 void main()
 {
     vec4 pos = a_position;
@@ -86,12 +117,21 @@ void main()
             pos = vec4(avgPos, 1.0);
         }
         
+        // Ground shadow under battle models: encode falloff in alpha (negative = ground shadow marker)
+        if (color.a <= 0.5 && color.r + color.g + color.b == 0.0)
+        {
+            color.a = max(0.0, 1.0 - abs(pos.x) - abs(pos.z));
+            color.a *= -1.0;
+        }
+        
         v_position0 = mul(worldView, vec4(pos.xyz, 1.0));
 
         if (isApplySphericalWorld) pos.xyz = ApplySphericalWorld(v_position0.xyz, sphericaWorldRadiusScale);
         else pos = v_position0;
 
         pos = mul(mul(d3dViewport, d3dProjection), vec4(pos.xyz, 1.0));
+        // Apply PS1-style snapping only to non-TL (3D world) vertices.
+        pos = Ps1ScreenSnap(pos);
         v_normal0 = mul(normalMatrix, vec4(a_normal, 0.0)).xyz;
 
         // In this default shader, lighting is applied in gamma space so that it does better match the original lighting
